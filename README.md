@@ -17,7 +17,7 @@ Use Python 3.11 and run from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
-python -m etam.verify --output etam_results/chapter_verification.json
+python -m etam.verify --samples-per-letter 1000 --output etam_results/chapter_verification.json
 python -m etam
 python -m etam --part 2 --seed 2027 --output-dir etam_results/replication
 ```
