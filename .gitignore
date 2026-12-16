@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+/data/
+/etam_results/
+/etam_report/figures/
+/etam_report/tables.tex
