@@ -253,31 +253,67 @@ def templates(part2, codes):
 
 
 def examples(part1_examples, part2_examples, codes):
-    fig = plt.figure(figsize=(6.7, 2.52), layout="constrained")
-    sides = fig.subfigures(1, 2, wspace=0.05)
-    samples = [0, 2, 4, 6, 8]
-    for side, title, rows in zip(
-        sides, ("(a) Part I  |  Image recall at 10% flips", "(b) Part II  |  Template recall"),
-        (
-            (("Clean", part1_examples["image"], 28, 28, "#868093"),
-             ("Corrupted", part1_examples["etam_corrupted"], 28, 28, AMBER),
-             ("ETAM", part1_examples["etam_restored"], 28, 28, PURPLE)),
-            (("Target", codes[part2_examples["label"]], 12, 8, "#868093"),
-             ("Whole state", part2_examples["etam_whole_state"], 12, 8, PURPLE),
-             ("Balanced\n¼ feedback", part2_examples["etam_balanced_clamped_quarter_feedback"], 12, 8, TEAL)),
-        ),
-    ):
-        side.suptitle(title, fontsize=10, fontweight="semibold")
-        layout = side.add_gridspec(3, 6, width_ratios=(1.6, 1, 1, 1, 1, 1))
-        for i, (label, images, height, width, tint) in enumerate(rows):
-            name = side.add_subplot(layout[i, 0])
-            name.set_axis_off()
-            name.text(1, 0.5, label, ha="right", va="center", color=tint, fontsize=8.3)
-            for j, digit in enumerate(samples):
-                ax = side.add_subplot(layout[i, j + 1])
-                decorate_tile(ax, images[digit].reshape(height, width), tint)
-                if i == 0:
-                    ax.set_title(str(digit), fontsize=8.4, pad=2.5)
+    samples = np.arange(0, 10, 2)
+    true_digits = part2_examples["label"]
+    assert np.array_equal(part1_examples["index"], part2_examples["index"])
+    assert np.array_equal(part1_examples["label"], true_digits)
+    clean = part1_examples["image"]
+    corrupted = part1_examples["etam_corrupted"]
+    restored = part1_examples["etam_restored"]
+    input_errors = np.count_nonzero(corrupted != clean, axis=1)
+    pixel_errors = np.count_nonzero(restored != clean, axis=1)
+    assert np.all(input_errors == input_errors[0])
+
+    target = codes[true_digits]
+    whole = part2_examples["etam_whole_state"]
+    balanced = part2_examples["etam_balanced_clamped_quarter_feedback"]
+    image_rows = (("Clean", clean), (f"{input_errors[0]} flips", corrupted), ("ETAM recall", restored))
+    template_rows = (("Target", target), ("Whole state", whole), ("Balanced\n¼ feedback", balanced))
+    fig = plt.figure(figsize=(6.7, 2.66))
+    glyph_cmap = LinearSegmentedColormap.from_list("example_glyph", ["#fcfbfe", INK])
+    fig.add_artist(plt.Line2D((0.505, 0.505), (0.06, 0.96), color=GRID, linewidth=0.8,
+                             transform=fig.transFigure))
+
+    relative_centers = 0.148 + 0.071 * np.arange(samples.size)
+    panels = (
+        (0.012, "(a) Part I  |  Image recall", image_rows, (28, 28)),
+        (0.527, "(b) Part II  |  Template recall", template_rows, (12, 8)),
+    )
+    for offset, title, rows, shape in panels:
+        columns = offset + relative_centers
+        fig.text(offset, 0.963, title, fontsize=10.1, fontweight="semibold", va="top")
+        fig.text(offset, 0.836, "True digit", fontsize=8.4, color=MUTED, va="center")
+        for col, digit in zip(columns, samples):
+            fig.text(col, 0.836, str(true_digits[digit]), ha="center", va="center", fontsize=8.7)
+        for (label, values), y in zip(rows, (0.717, 0.492, 0.24)):
+            fig.text(offset, y, label, fontsize=8.35, fontweight="semibold", va="center")
+            for col, digit in zip(columns, samples):
+                ax = fig.add_axes((col - 0.0315, y - 0.080, 0.063, 0.160))
+                ax.imshow(values[digit].reshape(shape), cmap=glyph_cmap, vmin=-1, vmax=1,
+                          interpolation="nearest")
+                ax.set(xticks=[], yticks=[])
+                for spine in ax.spines.values():
+                    spine.set_visible(True)
+                    spine.set_color(GRID)
+                    spine.set_linewidth(0.65)
+
+    # The displayed digit uses the same nearest Hamming code and tie order as recall.py.
+    for values, y in ((whole, 0.381), (balanced, 0.129)):
+        distances = np.count_nonzero(values[:, None, :] != codes[None, :, :], axis=2)
+        predicted = distances.argmin(axis=1)
+        bit_errors = distances[np.arange(true_digits.size), true_digits]
+        for col, digit in zip(panels[1][0] + relative_centers, samples):
+            label_color = TEAL if predicted[digit] == true_digits[digit] else AMBER
+            fig.text(col, y, f"{predicted[digit]} / {bit_errors[digit]}",
+                     color=label_color, fontsize=8.2, fontweight="semibold", ha="center", va="center")
+
+    for col, digit in zip(panels[0][0] + relative_centers, samples):
+        change = int(np.sign(pixel_errors[digit] - input_errors[digit]))
+        color = {-1: TEAL, 0: MUTED, 1: AMBER}[change]
+        fig.text(col, 0.129, str(pixel_errors[digit]), color=color,
+                 fontsize=8.2, fontweight="semibold", ha="center", va="center")
+    fig.text(panels[0][0], 0.035, "Final pixel errors / 784", fontsize=8.2, color=MUTED)
+    fig.text(panels[1][0], 0.035, "Predicted digit / wrong bits out of 96", fontsize=8.2, color=MUTED)
     save(fig, "examples")
 
 

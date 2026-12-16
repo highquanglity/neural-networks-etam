@@ -7,6 +7,7 @@ This project implements Chapter 6 ETAM Eqs. (7–12) on binarized MNIST. Part I 
 | Part I, clean image recall | 99.72% pixel accuracy and 44.22% exact recovery |
 | Part II, strict whole-state ETAM | 24.42% held-out digit accuracy and 429 exact templates |
 | Bitmap-ridge calibration, one-pass correlation | 81.16% on the holdout and 82.47% on the official test |
+| Matched bitmap-ridge controls, official test | 78.25% with Hebbian fields and 84.29% directly from pixels |
 | Supervised continuous cues with ETAM | 99.48% on the holdout and 99.53% on the official test |
 | Supervised cue ensemble alone, analog readout | 99.44% on the holdout and 99.63% on the official test |
 
@@ -30,6 +31,7 @@ Run these after the core experiments. The convolutional cue experiment trains tw
 ```bash
 python -m etam.calibrate --official-test
 python -m etam.calibrate --seed 2027
+python -m etam.compare_fields
 python -m etam.improve
 python -m etam.improve --seed 2027 --skip-official-test
 python -m etam.diagnostics
@@ -49,9 +51,11 @@ python -m etam.tsne
 | `etam/recall.py` | Run synchronous recall and measure reconstruction and classification |
 | `etam/verify.py` | Check toy cases and reproduce the Chapter 6 letter experiment |
 | `etam/calibrate.py` | Fit and evaluate one-pass field calibration |
+| `etam/compare_fields.py` | Compare the same ridge readout on pixels, Hebbian fields, and ETAM fields |
 | `etam/improve.py` | Evaluate supplementary denoising and supervised template cues |
 | `etam/diagnostics.py` | Measure trajectories, partial cues, margins, and geometric robustness |
 | `etam/tsne.py` | Plot neighborhoods in the saved template fields |
+| `tsne_plot.py` | Shared t-SNE rendering and neighborhood statistics |
 | `hw1/data.py` | Shared IDX reader, checksum verification, and MNIST caching |
 | `etam_report/make_*.py` | Rebuild the LaTeX result tables, figures, and code panels |
 
