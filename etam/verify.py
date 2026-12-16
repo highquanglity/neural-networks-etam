@@ -78,7 +78,11 @@ def verify_core() -> dict:
             "constant_threshold_and_cycle": "pass"}
 
 
-def verify_chapter(samples_per_letter: int, seed: int) -> dict:
+def verify_chapter(
+    samples_per_letter: int,
+    seed: int,
+    flip_counts: tuple[int, ...] = (10, 20),
+) -> dict:
     patterns = torch.from_numpy(chapter_templates()).to(torch.float64)
     distance = (patterns[:, None, :] != patterns[None, :, :]).sum(dim=2)
     torch.testing.assert_close(distance, torch.tensor(CHAPTER_DISTANCES))
@@ -101,7 +105,7 @@ def verify_chapter(samples_per_letter: int, seed: int) -> dict:
     order = np.stack([rng.permutation(96) for _ in targets])
     rows = torch.arange(len(targets))[:, None]
     corruptions = {}
-    for count in (10, 20):
+    for count in flip_counts:
         corrupted = targets.clone()
         corrupted[rows, order[:, :count]] *= -1
         output, dynamics = recall(corrupted, weights, thresholds, max_steps=50)
@@ -128,14 +132,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples-per-letter", type=int, default=100)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument(
+        "--flip-counts", type=int, nargs="+", default=(10, 20),
+        metavar="BITS", help="Numbers of distinct bits to flip in the 96-bit letters (default: 10 20).",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.samples_per_letter < 1:
         parser.error("Choose at least one corrupted sample per letter.")
     if args.seed < 0:
         parser.error("Seed must be nonnegative.")
+    if len(set(args.flip_counts)) != len(args.flip_counts) or any(
+        not 1 <= count <= 96 for count in args.flip_counts
+    ):
+        parser.error("Choose distinct flip counts between 1 and 96.")
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    result = {"core": verify_core(), "chapter": verify_chapter(args.samples_per_letter, args.seed)}
+    result = {
+        "core": verify_core(),
+        "chapter": verify_chapter(args.samples_per_letter, args.seed, tuple(args.flip_counts)),
+    }
     encoded = json.dumps(result, indent=2, allow_nan=False)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

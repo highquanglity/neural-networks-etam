@@ -17,7 +17,8 @@ Use Python 3.11 and run from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
-python -m etam.verify --samples-per-letter 1000 --output etam_results/chapter_verification.json
+python -m etam.verify --samples-per-letter 1000 --flip-counts 10 20 30 40 \
+  --output etam_results/chapter_verification.json
 python -m etam
 python -m etam --part 2 --seed 2027 --output-dir etam_results/replication
 ```
@@ -32,6 +33,7 @@ Run these after the core experiments. The convolutional cue experiment trains tw
 python -m etam.calibrate --official-test
 python -m etam.calibrate --seed 2027
 python -m etam.compare_fields
+python -m etam.compare_feedback
 python -m etam.improve
 python -m etam.improve --seed 2027 --skip-official-test
 python -m etam.diagnostics
@@ -51,6 +53,7 @@ python -m etam.tsne
 | `etam/recall.py` | Run synchronous recall and measure reconstruction and classification |
 | `etam/verify.py` | Check toy cases and reproduce the Chapter 6 letter experiment |
 | `etam/calibrate.py` | Fit and evaluate one-pass field calibration |
+| `etam/compare_feedback.py` | Isolate image updates and template feedback in the saved zero-cue ETAM fits |
 | `etam/compare_fields.py` | Compare the same ridge readout on pixels, Hebbian fields, and ETAM fields |
 | `etam/improve.py` | Evaluate supplementary denoising and supervised template cues |
 | `etam/diagnostics.py` | Measure trajectories, partial cues, margins, and geometric robustness |
